@@ -1,0 +1,15 @@
+# Ignore the local PDF attachment
+DOS ATTACK RNN.pdf
+
+# Ignore Claude-related local notes/docs
+CLAUDE.md
+.claude/
+doc.txt
+
+# Ignore common empty/noise artifacts
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Ignore any empty folder markers if present
+*.keep

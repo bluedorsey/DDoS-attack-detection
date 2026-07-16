@@ -1,0 +1,7 @@
+tensorflow>=2.0.0
+pandas
+scikit-learn
+imbalanced-learn
+matplotlib
+seaborn
+numpy

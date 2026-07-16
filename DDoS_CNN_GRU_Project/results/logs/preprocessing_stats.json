@@ -1,0 +1,50 @@
+{
+  "raw_rows": 104345,
+  "raw_columns": 23,
+  "missing_per_column": {
+    "rx_kbps": 506,
+    "tot_kbps": 506
+  },
+  "duplicate_rows": 5091,
+  "clean_rows": 98748,
+  "dropped_rows": 5597,
+  "class_counts_clean": {
+    "0": 61022,
+    "1": 37726
+  },
+  "seed": 42,
+  "test_size": 0.2,
+  "train_class_balance_before_smote": {
+    "0.0": 48817,
+    "1.0": 30181
+  },
+  "train_class_balance_after_smote": {
+    "0.0": 48817,
+    "1.0": 48817
+  },
+  "train_samples": 97634,
+  "test_samples": 19750,
+  "n_features": 20,
+  "feature_names": [
+    "pktcount",
+    "bytecount",
+    "dur",
+    "dur_nsec",
+    "tot_dur",
+    "flows",
+    "packetins",
+    "pktperflow",
+    "byteperflow",
+    "pktrate",
+    "Pairflow",
+    "port_no",
+    "tx_bytes",
+    "rx_bytes",
+    "tx_kbps",
+    "rx_kbps",
+    "tot_kbps",
+    "Protocol_ICMP",
+    "Protocol_TCP",
+    "Protocol_UDP"
+  ]
+}
