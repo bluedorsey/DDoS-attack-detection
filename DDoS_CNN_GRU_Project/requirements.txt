@@ -1,7 +1,18 @@
-tensorflow>=2.0.0
+# Core (preinstalled on Google Colab)
+tensorflow>=2.15
 pandas
+numpy
 scikit-learn
-imbalanced-learn
 matplotlib
 seaborn
-numpy
+
+# Framework additions
+imbalanced-learn   # SMOTE
+optuna             # hyperparameter search
+shap               # explainability
+xgboost            # baseline
+lightgbm           # baseline
+joblib             # scaler artifact
+psutil             # memory profiling
+kagglehub          # dataset download (notebook)
+pydot              # architecture diagram (needs graphviz binary)

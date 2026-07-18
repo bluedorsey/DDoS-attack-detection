@@ -11,5 +11,9 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
+# Local test environment and experiment outputs
+.venv311/
+DDoS_CNN_GRU_Project/experiments/2*/
+
 # Ignore any empty folder markers if present
 *.keep

@@ -92,11 +92,16 @@ def run_eda(df, figures_dir, logs_dir):
     df.describe().T.to_csv(logs_dir / "eda_feature_stats.csv")
 
 
-def prepare_data(df, logs_dir, stats=None, test_size=0.2, seed=42):
-    """Split -> SMOTE(train only) -> scale -> reshape to 3D.
+def prepare_data(df, logs_dir, stats=None, test_size=0.2, seed=42,
+                 return_raw=False):
+    """Split -> feature-quality checks (train only) -> SMOTE(train only) ->
+    scale -> reshape to 3D.
 
     Returns everything the notebook needs downstream, including feature names
-    so the attention analysis can label what the model looked at.
+    so the attention analysis can label what the model looked at. With
+    return_raw=True, also returns {"X_train_raw", "y_train_raw"} — the
+    pre-SMOTE, pre-scaling training split that K-fold CV needs so each fold
+    can re-fit SMOTE/scaler without cross-fold leakage.
     """
     logs_dir = Path(logs_dir)
     logs_dir.mkdir(parents=True, exist_ok=True)
@@ -109,6 +114,28 @@ def prepare_data(df, logs_dir, stats=None, test_size=0.2, seed=42):
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=test_size, stratify=y, random_state=seed
     )
+
+    # Feature-quality checks, decided on the TRAINING split only so the test
+    # set never influences feature selection.
+    tr = pd.DataFrame(X_train, columns=feature_names)
+    constant = [c for c in tr.columns if tr[c].nunique() <= 1]
+    corr = tr.drop(columns=constant).corr().abs()
+    upper = corr.where(np.triu(np.ones(corr.shape, dtype=bool), k=1))
+    redundant = [c for c in upper.columns if (upper[c] > 0.995).any()]
+    # IQR outlier tally is reported, not acted on — extreme rates/counts ARE
+    # the attack signature here, deleting them would delete the signal.
+    q1, q3 = tr.quantile(0.25), tr.quantile(0.75)
+    iqr_mask = (tr < q1 - 1.5 * (q3 - q1)) | (tr > q3 + 1.5 * (q3 - q1))
+    outlier_counts = {c: int(n) for c, n in iqr_mask.sum().items() if n > 0}
+
+    dropped = constant + redundant
+    if dropped:
+        keep = [c for c in feature_names if c not in dropped]
+        keep_idx = [feature_names.index(c) for c in keep]
+        X_train, X_test = X_train[:, keep_idx], X_test[:, keep_idx]
+        feature_names = keep
+
+    X_train_raw, y_train_raw = X_train.copy(), y_train.copy()
 
     balance_before = {str(k): int(v) for k, v in zip(*np.unique(y_train, return_counts=True))}
 
@@ -136,6 +163,9 @@ def prepare_data(df, logs_dir, stats=None, test_size=0.2, seed=42):
     all_stats.update({
         "seed": seed,
         "test_size": test_size,
+        "constant_features_dropped": constant,
+        "redundant_features_dropped": redundant,
+        "iqr_outlier_counts_train": outlier_counts,
         "train_class_balance_before_smote": balance_before,
         "train_class_balance_after_smote": balance_after,
         "train_samples": int(len(y_train)),
@@ -146,4 +176,15 @@ def prepare_data(df, logs_dir, stats=None, test_size=0.2, seed=42):
     with open(logs_dir / "preprocessing_stats.json", "w") as f:
         json.dump(all_stats, f, indent=2)
 
+    # Persist the fitted scaler so a deployed model can reproduce the exact
+    # same transform (part of the reproducibility artifact set).
+    try:
+        import joblib
+        joblib.dump(scaler, logs_dir / "scaler.joblib")
+    except ImportError:
+        pass
+
+    if return_raw:
+        return (X_train, X_test, y_train, y_test, feature_names, scaler,
+                {"X_train_raw": X_train_raw, "y_train_raw": y_train_raw})
     return X_train, X_test, y_train, y_test, feature_names, scaler
